@@ -92,7 +92,7 @@ Written by: cameras (ML observations) and feeders (dispense events).
 
 ```json
 {
-  "_id": "camera-pen1-01:2026-07-27T15:04:05Z",
+  "_id": "camera-pen1-01:fishActivity:2026-07-27T15:04:05Z",
   "deviceId": "camera-pen1-01",
   "pen": "pen-1",
   "timestamp": "2026-07-27T15:04:05Z",
@@ -112,7 +112,9 @@ Feeder `kind`s:
 - `hopperLevel` — `value` = percent remaining
 
 Notes:
-- `_id` = `deviceId:timestamp` — deterministic, collision-free per device.
+- `_id` = `deviceId:kind:timestamp` — deterministic, collision-free per
+  device even when one tick writes several kinds at the same timestamp
+  (the camera writes `fishActivity` + `feedingStatus` together).
 - Readings grow unboundedly; the POC just lets them accumulate. Eviction
   (`EVICT`) / TTL is a Phase 3 hardening item — noted here so we don't forget.
 
@@ -138,6 +140,9 @@ Written by: cameras (detection), dashboard (acknowledgment).
   real regulatory concept of counting lice per fish).
 - Sea lice is the only alert `type` for now; the shape leaves room for more
   (`lowHopper`, `deviceOffline`, ...).
+- Acknowledging a seaLice alert doubles as the human action in the sim: the
+  camera sees `acknowledged: true` sync back and resets its lice level
+  ("delousing treatment applied"), so the infestation cycle can repeat.
 
 ### `commands` — imperative control, any peer → any device (short-lived lifecycle)
 
@@ -174,7 +179,7 @@ Subscriptions are what each peer syncs; observers are what it reacts to locally.
 
 | Role | Subscribes to | Writes |
 |---|---|---|
-| camera | `commands` where `targetId = self`; `batches` where `pen = own pen` | own `devices` doc, `readings`, `alerts`, `batches.estimates`/`feedType` |
+| camera | `commands` where `targetId = self`; `batches` where `pen = own pen`; `alerts` where `deviceId = self` (to see acknowledgments) | own `devices` doc, `readings`, `alerts`, `batches.estimates`/`feedType` |
 | feeder | `commands` where `targetId = self`; `batches` where `pen = own pen`; `readings` where `pen = own pen AND kind IN ('fishActivity','feedingStatus')` | own `devices` doc, `readings` (dispense, hopper), command status updates |
 | dashboard | all of `devices`, `readings`, `alerts`, `commands`, `batches` | `commands`, `alerts.acknowledged` |
 

@@ -45,6 +45,10 @@ export async function connectDitto({ persistenceDirectory } = {}) {
   // Disable DQL strict mode so that collection definitions are not required in DQL queries
   await ditto.store.execute('ALTER SYSTEM SET DQL_STRICT_MODE = false')
 
+  // P2P transports (LAN, BLE, AWDL) are on by default, but the offline demo
+  // depends on them — enable explicitly so that can't silently regress.
+  ditto.updateTransportConfig(cfg => cfg.setAvailablePeerToPeerEnabled(true))
+
   ditto.sync.start()
 
   return ditto
