@@ -14,17 +14,19 @@ import { runCamera } from './src/roles/camera.js'
 import { runFeeder } from './src/roles/feeder.js'
 import { startDevice } from './src/runtime.js'
 import { startPresenceView } from './src/presence.js'
+import { startBridge } from './src/bridge.js'
 
 const ROLES = {
   camera: { defaultId: 'camera-pen1-01', start: runCamera },
   feeder: { defaultId: 'feeder-pen1-01', start: runFeeder },
   dashboard: {
     defaultId: 'dashboard-01',
-    // Phase 1 dashboard: a peer with the live mesh view. Phase 2 grows the
-    // web UI here without touching anything else in this file.
+    // The dashboard peer: terminal mesh view + the web bridge (SSE down,
+    // commands up, serves web/dist).
     start: async ({ deviceId, pen }) => {
       const ditto = await startDevice({ deviceId, role: 'dashboard', pen })
       startPresenceView(ditto)
+      startBridge(ditto, { deviceId })
       return ditto
     }
   }

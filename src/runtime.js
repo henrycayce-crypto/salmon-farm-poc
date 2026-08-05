@@ -27,13 +27,21 @@ export async function startDevice({ deviceId, role, pen, reported = {}, commandH
     throw new Error('startDevice requires deviceId, role, and pen')
   }
 
+  // Only the dashboard (the boat) talks to the Ditto cloud — cameras and
+  // feeders are mesh-only, like edge devices with no internet on a real
+  // farm. Their data still reaches the Big Peer through the dashboard's
+  // store. Exception: a NEW device must authenticate once over the cloud
+  // to get its certificate — run it with DITTO_BOOTSTRAP=1 that first time.
+  const cloudSync = role === 'dashboard' || process.env.DITTO_BOOTSTRAP === '1'
+
   // Each device gets its own local database directory so several devices can
   // run from the same folder (three terminals on one Mac = three real peers).
   const ditto = await connectDitto({
-    persistenceDirectory: `./ditto-data/${deviceId}`
+    persistenceDirectory: `./ditto-data/${deviceId}`,
+    cloudSync
   })
 
-  console.log(`[${deviceId}] connected — role: ${role}, pen: ${pen}`)
+  console.log(`[${deviceId}] connected — role: ${role}, pen: ${pen}${cloudSync ? '' : ' (mesh-only, no cloud)'}`)
 
   // Announce identity to the mesh. Presence peers are otherwise only telling
   // by peer key — deviceName defaults to the hostname, which is identical for

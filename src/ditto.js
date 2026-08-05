@@ -20,9 +20,13 @@ if (missing.length > 0) {
  * @param {object} [options]
  * @param {string} [options.persistenceDirectory] - Separate local database
  *   directory, needed when several peers run from the same folder.
+ * @param {boolean} [options.cloudSync=true] - When false, the cloud WebSocket
+ *   is stripped from the transport config: this peer syncs P2P only and
+ *   never talks to the Big Peer. Requires a certificate from an earlier
+ *   cloud-connected run (auth happens over that WebSocket).
  * @returns {Promise<Ditto>}
  */
-export async function connectDitto({ persistenceDirectory } = {}) {
+export async function connectDitto({ persistenceDirectory, cloudSync = true } = {}) {
   await init()
 
   const config = new DittoConfig(
@@ -47,7 +51,14 @@ export async function connectDitto({ persistenceDirectory } = {}) {
 
   // P2P transports (LAN, BLE, AWDL) are on by default, but the offline demo
   // depends on them — enable explicitly so that can't silently regress.
-  ditto.updateTransportConfig(cfg => cfg.setAvailablePeerToPeerEnabled(true))
+  ditto.updateTransportConfig(cfg => {
+    cfg.setAvailablePeerToPeerEnabled(true)
+    if (!cloudSync) {
+      // Edge devices have no internet on a real farm: remove the Big Peer
+      // WebSocket (server mode auto-adds it) so this peer is mesh-only.
+      cfg.connect.websocketURLs = []
+    }
+  })
 
   ditto.sync.start()
 

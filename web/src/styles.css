@@ -1,0 +1,100 @@
+/* Anvil (Ditto's design system): Tailwind v4 + the kit's theme tokens and
+   brand fonts, copied under src/anvil/. The page pins light via data-theme on
+   <html> (see index.html). */
+@import 'tailwindcss';
+@import './anvil/theme.css';
+@import './anvil/font/inter/inter.css';
+@import './anvil/font/aeonikFono/aeonik.css';
+
+/* The bundled Inter face declares family 'Inter'; Anvil's --font-sans names
+   'Inter var' (its portal build). Point the token at what we actually ship. */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+/* --- the toggle salmon -----------------------------------------------------
+   Two composed animations make the leap: the CARRIER rides horizontally on
+   exactly the pill's 500ms ease-in-out path (so the fish lands the moment
+   the pill arrives), while the FISH inside arcs up and back down, rotating
+   nose-up on takeoff to nose-down on landing. The left-going fish is the
+   same motion mirrored (scaleX(-1) flips the art; rotation angles read
+   mirrored automatically inside the flipped space). */
+
+/* Pill hand-off: the old pill fades out under the departing fish; the new
+   pill stays invisible for the fish's 500ms flight (backwards fill mode),
+   then blooms outward from the landing point — a circular clip-path reveal
+   centred where the salmon comes down. */
+.pill-exit { animation: pill-exit 200ms ease-out forwards; }
+@keyframes pill-exit {
+  to { opacity: 0; }
+}
+.pill-enter { animation: pill-enter 200ms ease-out 500ms backwards; }
+@keyframes pill-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.fish-ride-right { animation: fish-ride-right 500ms ease-in-out forwards; }
+.fish-ride-left { animation: fish-ride-left 500ms ease-in-out forwards; }
+@keyframes fish-ride-right {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+@keyframes fish-ride-left {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+/* The dive-in fade: a gradient mask wipes the fish from nose to tail during
+   the descent (fade starts at 55% of the flight — the fall into the pill),
+   so no part of the fish ever shows outside the pill on landing. The mask
+   lives in the image's own coordinate space (nose = right side of the art),
+   so it rotates and mirrors with the fish automatically. */
+.fish-leap-right,
+.fish-leap-left {
+  /* Nose = BOTTOM of this art, so the wipe runs top→bottom of the image. */
+  mask-image: linear-gradient(to bottom, black 40%, transparent 60%);
+  mask-size: 100% 250%;
+  mask-repeat: no-repeat;
+  -webkit-mask-image: linear-gradient(to bottom, black 40%, transparent 60%);
+  -webkit-mask-size: 100% 250%;
+  -webkit-mask-repeat: no-repeat;
+}
+.fish-leap-right {
+  animation:
+    fish-leap-right 500ms ease-in-out forwards,
+    fish-fade 500ms linear forwards;
+}
+.fish-leap-left {
+  animation:
+    fish-leap-left 500ms ease-in-out forwards,
+    fish-fade 500ms linear forwards;
+}
+/* Rotation runs ahead of the arc: level by 35% of the flight, already
+   nosing over at the apex, full dive at landing. All angles carry a -90°
+   offset because the art is drawn nose-down (see Header.jsx). */
+/* The original trajectory: three keyframes — nose-up 35° takeoff, level at
+   the 30px apex (50%), then the 120° dive into landing. The trailing
+   scaleY(-1) flips the art over its horizontal axis (belly/back swap) in its
+   own space; the rotate values carry the +90° world offset for this
+   nose-down art. */
+@keyframes fish-leap-right {
+  0% { transform: translate(-50%, -50%) rotate(55deg) scaleY(-1); }
+  50% { transform: translate(-50%, calc(-50% - 30px)) rotate(90deg) scaleY(-1); }
+  100% { transform: translate(-50%, -50%) rotate(205deg) scaleY(-1); }
+}
+@keyframes fish-leap-left {
+  0% { transform: translate(-50%, -50%) scaleX(-1) rotate(55deg) scaleY(-1); }
+  50% { transform: translate(-50%, calc(-50% - 30px)) scaleX(-1) rotate(90deg) scaleY(-1); }
+  100% { transform: translate(-50%, -50%) scaleX(-1) rotate(205deg) scaleY(-1); }
+}
+@keyframes fish-fade {
+  0%, 55% {
+    mask-position: 0 0%;
+    -webkit-mask-position: 0 0%;
+  }
+  100% {
+    mask-position: 0 100%;
+    -webkit-mask-position: 0 100%;
+  }
+}
